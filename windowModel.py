@@ -5,7 +5,28 @@ class windowModel():
 
     def __init__(self):
 
-        self.datasets = None
+        self.datasets = pd.DataFrame(columns=['name', 'url', 'style'])
+
+    def getDatasets(self):
+        return self.datasets
+
+    def saveDatasets(self, filename):
+
+        self.datasets.to_json(filename, orient="records")
+
+    def addDataset(self, row):
+
+        name, _, _ = row
+
+        if (name not in self.datasets["name"].values): 
+            self.datasets.loc[len(self.datasets)] = row
+            return 1
+        else:
+            return 0
+
+    def removeDataset(self, name):
+
+        self.datasets.drop(self.datasets[self.datasets["name"] == name].index, inplace=True)
 
     def openJson(self, url):
         """ Try to access the URL given in "Dataset Configuration File"
@@ -18,7 +39,7 @@ class windowModel():
         except:
 
             print("Error while loading the json file")
-            self.datasets = None
+            self.datasets = self.datasets.iloc[0:0]
             return False
 
     def getDatasetsNames(self):

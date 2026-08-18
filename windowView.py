@@ -1,5 +1,5 @@
 from qgis.utils import iface
-from PyQt5.QtCore import Qt, QDateTime, QUrl
+from PyQt5.QtCore import Qt, QDateTime
 from PyQt5.QtWidgets import QFileDialog
 
 from pathlib import Path
@@ -39,12 +39,12 @@ class windowView():
 
     def addNamesComboBox(self, names = None):
 
-        self.wnd.comboBox.clear()
+        self.wnd.datasetsComboBox.clear()
 
         if (names):
 
             for name in names:
-                self.wnd.comboBox.addItem(name)
+                self.wnd.datasetsComboBox.addItem(name)
 
     def isDepthEnable(self):
 
@@ -88,11 +88,11 @@ class windowView():
 
     def getCheckBoxState(self):
 
-        return self.wnd.checkBox.checkState()
+        return self.wnd.canvasLimitCheckBox.checkState()
 
     def getCurrentDatasetName(self):
 
-        return self.wnd.comboBox.currentText()
+        return self.wnd.datasetsComboBox.currentText()
 
     def getJsonUrl(self):
 

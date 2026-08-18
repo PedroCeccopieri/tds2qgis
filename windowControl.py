@@ -3,6 +3,10 @@ from .infoWindow import infoWindow
 from .windowModel import windowModel
 from .windowView import windowView
 
+from .addDialogView import addDialogView
+from .removeDialogView import removeDialogView
+from .saveDialogView import saveDialogView
+
 from qgis.utils import iface
 from qgis.core import QgsMeshLayer, QgsProject, QgsLayerTreeLayer
 
@@ -19,16 +23,23 @@ class windowControl():
         self.model = windowModel()
         self.view = windowView(self.wnd)
 
+        self.addDlg = addDialogView()
+        self.rmvDlg = removeDialogView()
+        self.savDlg = saveDialogView()
+
         # All triggers connections to their functions #
 
         self.wnd.OKButton.clicked.connect(self.run)
         self.wnd.jsonBrowseButton.clicked.connect(self.view.browseJson)
         self.wnd.jsonSelectButton.clicked.connect(self.selectJson)
+        self.wnd.addDatasetButton.clicked.connect(self.addDataset)
+        self.wnd.removeDatasetButton.clicked.connect(self.removeDataset)
+        self.wnd.saveDatasetButton.clicked.connect(self.saveDatasets)
         self.wnd.tempBrowseButton.clicked.connect(self.view.browseTempDir)
-        self.wnd.comboBox.currentIndexChanged.connect(self.setBoxesLimits)
-        self.wnd.checkBox.toggled.connect(self.toggleUseCheckBox)
+        self.wnd.datasetsComboBox.currentIndexChanged.connect(self.setBoxesLimits)
+        self.wnd.canvasLimitCheckBox.toggled.connect(self.toggleUseCheckBox)
 
-        self.desableBoxes()
+        self.enableBoxes([False,False,False,False])
 
     def show(self, state, firstRun = False):
 
@@ -41,18 +52,57 @@ class windowControl():
         else:
             self.view.hideWindow()
 
-    def desableBoxes(self, boxes = [True,True,True,True]):
+    def addDataset(self):
 
-        if (boxes[0]):
+        res = self.addDlg.show()
+
+        if (res is not None):
+
+            if (res == 0):
+                self.addDlg.showError(1)
+                return
+
+            if (self.model.addDataset(res)):
+                self.view.addNamesComboBox(self.model.getDatasetsNames())
+            else:
+                self.addDlg.showError(2)
+
+    def removeDataset(self):
+
+        name = self.view.getCurrentDatasetName()
+
+        if (name):
+
+            res = self.rmvDlg.show(name)
+
+            if (res):
+
+                self.model.removeDataset(name)
+                self.view.addNamesComboBox(self.model.getDatasetsNames())
+
+    def saveDatasets(self):
+
+        filename = self.savDlg.save(self.wnd)
+
+        if filename:
+
+            if not filename.lower().endswith(".json"):
+                filename += ".json"
+
+            self.model.saveDatasets(filename)
+
+    def enableBoxes(self, boxes = [True,True,True,True]):
+
+        if (not boxes[0]):
             self.view.setDateTimeEnabled(False)
             self.view.setDateTimeZero()
-        if (boxes[1]):
+        if (not boxes[1]):
             self.view.setLongitudeEnabled(False)
             self.view.setLongitudeZero()
-        if (boxes[2]):
+        if (not boxes[2]):
             self.view.setLatitudeEnabled(False)
             self.view.setLatitudeZero()
-        if (boxes[3]):
+        if (not boxes[3]):
             self.view.setDepthEnabled(False)
             self.view.setDepthZero()
 
@@ -60,7 +110,7 @@ class windowControl():
 
         if not (self.model.openJson(self.view.getJsonUrl())):
 
-            self.desableBoxes()
+            self.enableBoxes([False,False,False,False])
 
         self.view.addNamesComboBox(self.model.getDatasetsNames())
 
@@ -293,7 +343,6 @@ class windowControl():
     def toggleUseCheckBox(self):
 
         if (self.view.getCheckBoxState()):
-            self.desableBoxes([False,True,True,True])
+            self.enableBoxes([True,False,False,False])
         else:
             self.setBoxesLimits()
-
