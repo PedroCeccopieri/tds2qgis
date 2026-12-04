@@ -9,7 +9,7 @@
         begin                : 2022-10-08
         git sha              : $Format:%H$
         copyright            : (C) 2022 by Pedro Ceccopieri
-        email                : pedroca.mc2@gmail.com
+        email                : pedroceccopieri@gmail.com
  ***************************************************************************/
 
 /***************************************************************************
@@ -27,13 +27,15 @@ from qgis.PyQt.QtWidgets import QAction
 
 from .windowControl import windowControl
 
-# Initialize Qt resources from file resources.py
-from .resources import *
 import os.path
 
 
 class tds2Qgis:
-    """QGIS Plugin Implementation."""
+    """QGIS Plugin Implementation.
+
+    Entry point of the plugin: creates the toolbar button / menu entry and the
+    controller (windowControl), which does all the work of the plugin window.
+    """
 
     def __init__(self, iface):
         """Constructor.
@@ -63,10 +65,10 @@ class tds2Qgis:
         self.actions = []
         self.menu = self.tr(u'&TDS to QGIS')
 
+        # controller of the plugin window (see windowControl.py)
         self.control = windowControl()
 
-        self.firstRun = True
-        self.isRunning = False
+        self.firstRun = True # the window is added to QGIS only the first time the button is clicked
 
     # noinspection PyMethodMayBeStatic
     def tr(self, message):
@@ -161,7 +163,8 @@ class tds2Qgis:
     def initGui(self):
         """Create the menu entries and toolbar icons inside the QGIS GUI."""
 
-        icon_path = ':/plugins/tds2qgis/icon.png'
+        # the icon is read from the plugin folder (the same file used by metadata.txt)
+        icon_path = os.path.join(self.plugin_dir, 'icon.png')
         self.add_action(
             icon_path,
             text=self.tr(u'TDS to QGIS'),
@@ -176,18 +179,17 @@ class tds2Qgis:
                 action)
             self.iface.removeToolBarIcon(action)
 
+        # remove the dock widget and disconnect the signals, so that reloading the plugin does not leave a stale window
+        self.control.unload()
+
 
     def run(self):
-        """Run method that performs all the real work"""
+        """Called by the toolbar button / menu entry: shows or hides the plugin window.
+        The real work is done by the window (see windowControl.run)."""
 
         if (self.firstRun):
-            self.control.show(True, True)
+            self.control.addWindow()
             self.firstRun = False
-
-        if not (self.isRunning):
-            self.isRunning = True
-            self.control.show(True)
         else:
-            self.isRunning = False
-            self.control.show(False)
+            self.control.toggle()
 

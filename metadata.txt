@@ -4,15 +4,16 @@
 
 [general]
 name=TDS2QGIS
-qgisMinimumVersion=3.0
+qgisMinimumVersion=3.14
 description=Plugin to retrive data from a THREDDS server and load as MeshLayer on QGIS.
-version=1.0
+version=2.0
 author=Pedro Ceccopieri, Marcelo Andrioni, Thiago Pires de Paula
-email=pedroca.mc2@gmail.com, marceloandrioni@gmail.com, thiago.pdepaula@gmail.com
+email=pedroceccopieri@gmail.com, marceloandrioni@gmail.com, thiago.pdepaula@gmail.com
 
 about=This plugin allows the user to retrive data from a [THREDDS](https://github.com/Unidata/tds) (Thematic Real-time Environmental Distributed Data Services) server. This type of server is the standard to host environmental forecast and hindcast data, like wind, wave and ocean currents. There were already some previous methods to load these type of data (netCDF) in QGIS using WMS (Web Map Service), but they didn't allow the user the flexibility of easily selecting the desired time, changing the color scale range, etc.
-With this plugin the user can select and load a subset of a dataset hosted in a THREDDS server, avoiding downloading the full dataset. Only the desired data in downloaded and stored locally as a netCDF file. The file is then loaded on QGIS using the MeshLayer format. MeshLayer is used in favor of Raster for the capability of display non-orthogonal grids (e.g.: varying latitude and longitude) and non-structured grids (e.g.: common in finit elements models).
-The only non standard library needed is the [Xarray](https://docs.xarray.dev/en/stable/) python package.
+    With this plugin the user can select and load a subset of a dataset hosted in a THREDDS server, avoiding downloading the full dataset. Only the desired data in downloaded and stored locally as a netCDF file. The file is then loaded on QGIS using the MeshLayer format. MeshLayer is used in favor of Raster for the capability of display non-orthogonal grids (e.g.: varying latitude and longitude) and non-structured grids (e.g.: common in finit elements models).
+    When the selected date range has more than one time step, the layer can be played like a video with the QGIS Temporal Controller.
+    The only non standard libraries needed are the [Xarray](https://docs.xarray.dev/en/stable/), netCDF4 and h5netcdf python packages.
 
 tracker=https://github.com/PedroCeccopieri/tds2qgis/issues
 repository=https://github.com/PedroCeccopieri/tds2qgis
@@ -22,7 +23,15 @@ repository=https://github.com/PedroCeccopieri/tds2qgis
 
 hasProcessingProvider=no
 # Uncomment the following line and add your changelog:
-# changelog=
+changelog=2.0 (see CHANGELOG.md for all the changes)
+    - Time animation with the QGIS Temporal Controller (all the time steps of the date range are downloaded)
+    - Confirmation before downloads larger than 500 MB
+    - Add, Remove and Save buttons for the datasets list; the window is now a dock panel
+    - Support for other coordinate names, descending latitude/depth and longitudes from 0 to 360
+    - Canvas limits converted to longitude/latitude in any project CRS
+    - Many bug fixes; minimum QGIS version is now 3.14
+    1.0
+    - First release
 
 # Tags are comma separated with spaces allowed
 tags=python
@@ -41,7 +50,7 @@ deprecated=False
 # Check the documentation for more information.
 # plugin_dependencies=
 
-Category of the plugin: Raster, Vector, Database or Web
+# Category of the plugin: Raster, Vector, Database or Web
 # category=
 
 # If the plugin can run on QGIS Server.

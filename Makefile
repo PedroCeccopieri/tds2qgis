@@ -1,12 +1,12 @@
 #/***************************************************************************
 # tdsToQgis
 #
-# DESCRIPTION
+# Makefile to deploy and package the plugin.
 #                            -------------------
 #       begin               : 2022-10-08
 #       git sha             : $Format:%H$
 #       copyright           : (C) 2022 by Pedro Ceccopieri
-#       email               : pedroca.mc2@gmail.com
+#       email               : pedroceccopieri@gmail.com
 # ***************************************************************************/
 #
 #/***************************************************************************
@@ -17,228 +17,120 @@
 # *   (at your option) any later version.                                   *
 # *                                                                         *
 # ***************************************************************************/
+#
+# Works on Linux, macOS and Windows. It needs GNU make, a POSIX shell (sh, cp,
+# mkdir, rm), Python 3 and git:
+#   * Linux: install make with the package manager (e.g. sudo apt install make).
+#   * macOS: xcode-select --install (installs make and git).
+#   * Windows: run it from Git Bash (installed with Git for Windows), after
+#     installing make (e.g. winget install ezwinports.make).
+#
+# Targets:
+#   make deploy                  copy the plugin to the QGIS plugins folder
+#   make derase                  remove the plugin from the QGIS plugins folder
+#   make zip                     create tds2qgis.zip from the current files (Install from ZIP)
+#   make package VERSION=v2.0    create tds2qgis.zip from a git tag or commit
+#   make clean                   remove the files created by zip/package
+#   make info                    show the folders used
+#
+# Options (e.g. make deploy QGIS_PROFILE=work):
+#   QGIS_PROFILE        QGIS user profile (default: default)
+#   QGIS_PROFILES_DIR   folder of the QGIS profiles (default: the standard folder of the system)
+#   PYTHON              Python 3 command (default: python3, or python on Windows)
 
 #################################################
-# Edit the following to match your sources lists
+# Plugin files
 #################################################
-
-
-#Add iso code for any locales you want to support here (space separated)
-# default is no locales
-# LOCALES = af
-LOCALES =
-
-# If locales are enabled, set the name of the lrelease binary on your system. If
-# you have trouble compiling the translations, you may have to specify the full path to
-# lrelease
-#LRELEASE = lrelease
-#LRELEASE = lrelease-qt4
-
-
-# translation
-SOURCES = \
-    __init__.py \
-    tds2qgis.py tds2qgis_dialog.py
 
 PLUGINNAME = tds2qgis
 
 PY_FILES = \
     __init__.py \
-    tds2qgis.py tds2qgis_dialog.py
+    tds2qgis.py utils.py \
+    windowControl.py windowModel.py windowView.py \
+    infoWindow.py addDatasetDialog.py \
+    addDialogView.py removeDialogView.py saveDialogView.py
 
-UI_FILES = tds2qgis_dialog_base.ui
+UI_FILES = infoWindow_dockwidget.ui addDatasetDialog.ui
 
 EXTRAS = metadata.txt icon.png
 
+# subdirectories of the plugin folder that must be deployed (none for now)
 EXTRA_DIRS =
 
-COMPILED_RESOURCE_FILES = resources.py
-
-PEP8EXCLUDE=pydev,resources.py,conf.py,third_party,ui
-
-# QGISDIR points to the location where your plugin should be installed.
-# This varies by platform, relative to your HOME directory:
-#   * Linux:
-#     .local/share/QGIS/QGIS3/profiles/default/python/plugins/
-#   * Mac OS X:
-#     Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins
-#   * Windows:
-#     AppData\Roaming\QGIS\QGIS3\profiles\default\python\plugins'
-
-QGISDIR=C:\Users\pedro\AppData/Roaming/QGIS/QGIS3/profiles/default/python/plugins
+PLUGIN_FILES = $(PY_FILES) $(UI_FILES) $(EXTRAS)
 
 #################################################
-# Normally you would not need to edit below here
+# QGIS plugins folder of each operating system
 #################################################
 
-HELP = help/build/html
+QGIS_PROFILE ?= default
 
-PLUGIN_UPLOAD = $(c)/plugin_upload.py
+ifeq ($(OS),Windows_NT)
+    # %APPDATA%\QGIS\QGIS3\profiles (backslashes converted for the shell)
+    QGIS_PROFILES_DIR ?= $(subst \,/,$(APPDATA))/QGIS/QGIS3/profiles
+    PYTHON ?= python
+else
+    UNAME_S ?= $(shell uname -s)
+    ifeq ($(UNAME_S),Darwin)
+        QGIS_PROFILES_DIR ?= $(HOME)/Library/Application Support/QGIS/QGIS3/profiles
+    else
+        QGIS_PROFILES_DIR ?= $(HOME)/.local/share/QGIS/QGIS3/profiles
+    endif
+    PYTHON ?= python3
+endif
 
-RESOURCE_SRC=$(shell grep '^ *<file' resources.qrc | sed 's@</file>@@g;s/.*>//g' | tr '\n' ' ')
+# the paths are always quoted in the commands: the macOS folder has a space
+PLUGINS_DIR = $(QGIS_PROFILES_DIR)/$(QGIS_PROFILE)/python/plugins
+PLUGIN_DIR = $(PLUGINS_DIR)/$(PLUGINNAME)
 
-.PHONY: default
+# folder where the zip file is prepared
+BUILD_DIR = build
+
+#################################################
+# Targets
+#################################################
+
+.PHONY: default info deploy derase zip package clean
+
 default:
-    @echo While you can use make to build and deploy your plugin, pb_tool
-    @echo is a much better solution.
-    @echo A Python script, pb_tool provides platform independent management of
-    @echo your plugins and runs anywhere.
-    @echo You can install pb_tool using: pip install pb_tool
-    @echo See https://g-sherman.github.io/plugin_build_tool/ for info.
+	@echo "Usage: make <target>   (see the comments at the top of the Makefile)"
+	@echo "  deploy, derase, zip, package VERSION=<tag>, clean, info"
 
-compile: $(COMPILED_RESOURCE_FILES)
+info:
+	@echo "Plugin:          $(PLUGINNAME)"
+	@echo "QGIS profile:    $(QGIS_PROFILE)"
+	@echo "Plugins folder:  $(PLUGINS_DIR)"
+	@echo "Deploy folder:   $(PLUGIN_DIR)"
+	@echo "Python:          $(PYTHON)"
 
-%.py : %.qrc $(RESOURCES_SRC)
-    pyrcc5 -o $*.py  $<
-
-%.qm : %.ts
-    $(LRELEASE) $<
-
-test: compile transcompile
-    @echo
-    @echo "----------------------"
-    @echo "Regression Test Suite"
-    @echo "----------------------"
-
-    @# Preceding dash means that make will continue in case of errors
-    @-export PYTHONPATH=`pwd`:$(PYTHONPATH); \
-        export QGIS_DEBUG=0; \
-        export QGIS_LOG_FILE=/dev/null; \
-        nosetests -v --with-id --with-coverage --cover-package=. \
-        3>&1 1>&2 2>&3 3>&- || true
-    @echo "----------------------"
-    @echo "If you get a 'no module named qgis.core error, try sourcing"
-    @echo "the helper script we have provided first then run make test."
-    @echo "e.g. source run-env-linux.sh <path to qgis install>; make test"
-    @echo "----------------------"
-
-deploy: compile doc transcompile
-    @echo
-    @echo "------------------------------------------"
-    @echo "Deploying plugin to your .qgis2 directory."
-    @echo "------------------------------------------"
-    # The deploy  target only works on unix like operating system where
-    # the Python plugin directory is located at:
-    # $HOME/$(QGISDIR)/python/plugins
-    mkdir -p $(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)
-    cp -vf $(PY_FILES) $(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)
-    cp -vf $(UI_FILES) $(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)
-    cp -vf $(COMPILED_RESOURCE_FILES) $(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)
-    cp -vf $(EXTRAS) $(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)
-    cp -vfr i18n $(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)
-    cp -vfr $(HELP) $(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)/help
-    # Copy extra directories if any
-    (foreach EXTRA_DIR,(EXTRA_DIRS), cp -R (EXTRA_DIR) (HOME)/(QGISDIR)/python/plugins/(PLUGINNAME)/;)
-
-
-# The dclean target removes compiled python files from plugin directory
-# also deletes any .git entry
-dclean:
-    @echo
-    @echo "-----------------------------------"
-    @echo "Removing any compiled python files."
-    @echo "-----------------------------------"
-    find $(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME) -iname "*.pyc" -delete
-    find $(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME) -iname ".git" -prune -exec rm -Rf {} \;
-
+deploy:
+	@echo "Deploying the plugin to: $(PLUGIN_DIR)"
+	mkdir -p "$(PLUGIN_DIR)"
+	cp -f $(PLUGIN_FILES) "$(PLUGIN_DIR)"
+	$(foreach dir,$(EXTRA_DIRS),cp -R "$(dir)" "$(PLUGIN_DIR)";)
+	@echo "Done. Restart QGIS (or reload the plugin) to use the new version."
 
 derase:
-    @echo
-    @echo "-------------------------"
-    @echo "Removing deployed plugin."
-    @echo "-------------------------"
-    rm -Rf $(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)
+	@echo "Removing the plugin from: $(PLUGIN_DIR)"
+	rm -rf "$(PLUGIN_DIR)"
 
-zip: deploy dclean
-    @echo
-    @echo "---------------------------"
-    @echo "Creating plugin zip bundle."
-    @echo "---------------------------"
-    # The zip target deploys the plugin and creates a zip file with the deployed
-    # content. You can then upload the zip file on http://plugins.qgis.org
-    rm -f $(PLUGINNAME).zip
-    cd $(HOME)/$(QGISDIR)/python/plugins; zip -9r $(CURDIR)/$(PLUGINNAME).zip $(PLUGINNAME)
+# zip with only the plugin files (no test datasets), with the folder named $(PLUGINNAME)
+zip:
+	rm -rf "$(BUILD_DIR)" "$(PLUGINNAME).zip"
+	mkdir -p "$(BUILD_DIR)/$(PLUGINNAME)"
+	cp -f $(PLUGIN_FILES) "$(BUILD_DIR)/$(PLUGINNAME)"
+	$(foreach dir,$(EXTRA_DIRS),cp -R "$(dir)" "$(BUILD_DIR)/$(PLUGINNAME)";)
+	cd "$(BUILD_DIR)" && $(PYTHON) -m zipfile -c "../$(PLUGINNAME).zip" "$(PLUGINNAME)"
+	rm -rf "$(BUILD_DIR)"
+	@echo "Created $(PLUGINNAME).zip"
 
-package: compile
-    # Create a zip package of the plugin named $(PLUGINNAME).zip.
-    # This requires use of git (your plugin development directory must be a
-    # git repository).
-    # To use, pass a valid commit or tag as follows:
-    #   make package VERSION=Version_0.3.2
-    @echo
-    @echo "------------------------------------"
-    @echo "Exporting plugin to zip package. "
-    @echo "------------------------------------"
-    rm -f $(PLUGINNAME).zip
-    git archive --prefix=$(PLUGINNAME)/ -o $(PLUGINNAME).zip $(VERSION)
-    echo "Created package: $(PLUGINNAME).zip"
-
-upload: zip
-    @echo
-    @echo "-------------------------------------"
-    @echo "Uploading plugin to QGIS Plugin repo."
-    @echo "-------------------------------------"
-    $(PLUGIN_UPLOAD) $(PLUGINNAME).zip
-
-transup:
-    @echo
-    @echo "------------------------------------------------"
-    @echo "Updating translation files with any new strings."
-    @echo "------------------------------------------------"
-    @chmod +x scripts/update-strings.sh
-    @scripts/update-strings.sh $(LOCALES)
-
-transcompile:
-    @echo
-    @echo "----------------------------------------"
-    @echo "Compiled translation files to .qm files."
-    @echo "----------------------------------------"
-    @chmod +x scripts/compile-strings.sh
-    @scripts/compile-strings.sh $(LRELEASE) $(LOCALES)
-
-transclean:
-    @echo
-    @echo "------------------------------------"
-    @echo "Removing compiled translation files."
-    @echo "------------------------------------"
-    rm -f i18n/*.qm
+# zip of a git tag or commit (only committed files), with the folder named $(PLUGINNAME)
+package:
+	@if [ -z "$(VERSION)" ]; then echo "Usage: make package VERSION=<git tag or commit>, e.g. make package VERSION=v2.0"; exit 1; fi
+	rm -f "$(PLUGINNAME).zip"
+	git archive --prefix="$(PLUGINNAME)/" -o "$(PLUGINNAME).zip" "$(VERSION)"
+	@echo "Created $(PLUGINNAME).zip from $(VERSION)"
 
 clean:
-    @echo
-    @echo "------------------------------------"
-    @echo "Removing uic and rcc generated files"
-    @echo "------------------------------------"
-    rm $(COMPILED_UI_FILES) $(COMPILED_RESOURCE_FILES)
-
-doc:
-    @echo
-    @echo "------------------------------------"
-    @echo "Building documentation using sphinx."
-    @echo "------------------------------------"
-    cd help; make html
-
-pylint:
-    @echo
-    @echo "-----------------"
-    @echo "Pylint violations"
-    @echo "-----------------"
-    @pylint --reports=n --rcfile=pylintrc . || true
-    @echo
-    @echo "----------------------"
-    @echo "If you get a 'no module named qgis.core' error, try sourcing"
-    @echo "the helper script we have provided first then run make pylint."
-    @echo "e.g. source run-env-linux.sh <path to qgis install>; make pylint"
-    @echo "----------------------"
-
-
-# Run pep8 style checking
-#http://pypi.python.org/pypi/pep8
-pep8:
-    @echo
-    @echo "-----------"
-    @echo "PEP8 issues"
-    @echo "-----------"
-    @pep8 --repeat --ignore=E203,E121,E122,E123,E124,E125,E126,E127,E128 --exclude $(PEP8EXCLUDE) . || true
-    @echo "-----------"
-    @echo "Ignored in PEP8 check:"
-    @echo $(PEP8EXCLUDE)
+	rm -rf "$(BUILD_DIR)" "$(PLUGINNAME).zip"

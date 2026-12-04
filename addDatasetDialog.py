@@ -2,13 +2,15 @@
 
 import os
 
-from PyQt5 import QtWidgets, uic
-from PyQt5.QtCore import *
+from qgis.PyQt import QtWidgets, uic
 
 FORM_CLASS, _ = uic.loadUiType(os.path.join(os.path.dirname(__file__), 'addDatasetDialog.ui'))
 
 
 class addDatasetDialog(QtWidgets.QDialog, FORM_CLASS):
+    """ Dialog with the fields of a new dataset (name, url, style), loaded from addDatasetDialog.ui.
+    It is used by addDialogView. """
+
     def __init__(self, parent=None):
         """Constructor."""
         super(addDatasetDialog, self).__init__(parent)

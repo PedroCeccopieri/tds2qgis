@@ -1,5 +1,0 @@
-<RCC>
-    <qresource prefix="/plugins/tds2qgis" >
-        <file>icon.png</file>
-    </qresource>
-</RCC>

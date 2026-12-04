@@ -8,7 +8,7 @@
                              -------------------
         begin                : 2022-10-08
         copyright            : (C) 2022 by Pedro Ceccopieri
-        email                : pedroca.mc2@gmail.com
+        email                : pedroceccopieri@gmail.com
         git sha              : $Format:%H$
  ***************************************************************************/
 
