@@ -66,7 +66,7 @@ run it from **Git Bash** (installed with Git for Windows), after installing make
 - Another QGIS profile: `make deploy QGIS_PROFILE=<profile name>`.
 - Another plugins folder: `make deploy QGIS_PROFILES_DIR=<folder of the QGIS profiles>`.
 
-The plugin can also be deployed with [pb_tool](https://g-sherman.github.io/plugin_build_tool/) (`pb_tool deploy`).
+The plugin can also be deployed with [pb_tool](https://github.com/jonah-sullivan/plugin_build_tool): install it with `pip install pb_tool` and run `pb_tool deploy` from the repository folder.
 
 ### Creating the release ZIP
 
