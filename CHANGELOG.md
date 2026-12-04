@@ -27,6 +27,7 @@ All notable changes to the TDS2QGIS plugin are documented in this file.
   project can still open them).
 - Support for datasets with non-standard CF calendars (`noleap`, `360_day`...), common in
   climate model outputs: their times are converted to standard dates.
+- `LICENSE` file (GNU GPL v2), required by the QGIS plugins repository.
 - Docstrings and comments in every class and function, and a new `utils.py` module with the
   helper functions shared by the model, the view and the controller.
 

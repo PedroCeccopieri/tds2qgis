@@ -53,7 +53,7 @@ PY_FILES = \
 
 UI_FILES = infoWindow_dockwidget.ui addDatasetDialog.ui
 
-EXTRAS = metadata.txt icon.png
+EXTRAS = metadata.txt icon.png LICENSE
 
 # subdirectories of the plugin folder that must be deployed (none for now)
 EXTRA_DIRS =
