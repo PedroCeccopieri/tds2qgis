@@ -21,7 +21,7 @@ from .addDialogView import addDialogView
 from .removeDialogView import removeDialogView
 from .saveDialogView import saveDialogView
 
-from .utils import (openDataset, selectRange, toLongitude180, toDatetime, toQDateTime, newTempFile, removeFile,
+from .utils import (openDataset, selectRange, toLongitude180, toDatetime, toQDateTime, newTempFile, removeFile, normPath,
                     canvasExtentWgs84, temporalController, showTemporalControllerPanel, animatedNavigationMode,
                     timeStepSeconds)
 
@@ -30,7 +30,6 @@ from qgis.core import (Qgis, QgsMeshLayer, QgsProject, QgsLayerTreeLayer, QgsCsE
                        QgsInterval, QgsMeshDataProviderTemporalCapabilities)
 
 import datetime
-import os
 import numpy as np
 
 # above this size (in MB) the user is asked before downloading the data
@@ -104,7 +103,7 @@ class windowControl():
         project.layersRemoved.disconnect(self.deleteTempFiles)
         self.view.removeWindow()
 
-    def pushMessage(self, text, level = Qgis.Warning, duration = 10):
+    def pushMessage(self, text, level = Qgis.MessageLevel.Warning, duration = 10):
         """ Show a message to the user in the QGIS message bar and print it in the Python console. """
 
         print(text)
@@ -288,7 +287,7 @@ class windowControl():
         try:
             existDataset = self.createTempFile(name, url, [time,lon,lat,dep,var])
         except Exception as e:
-            self.pushMessage(f"Error while getting data from dataset '{name}': {e}", Qgis.Critical)
+            self.pushMessage(f"Error while getting data from dataset '{name}': {e}", Qgis.MessageLevel.Critical)
             return
 
         if (existDataset):
@@ -324,10 +323,9 @@ class windowControl():
         paths.discard(None)
 
         # sources of the layers that stay in the project (the source may have a prefix, e.g. 'NetCDF:"<path>"')
-        norm = lambda text: os.path.normcase(text).replace('\\', '/')
-        used = [norm(layer.source()) for i, layer in layers.items() if i not in removed]
+        used = [normPath(layer.source()) for i, layer in layers.items() if i not in removed]
 
-        self.removedFiles = [p for p in paths if not any(norm(p) in source for source in used)]
+        self.removedFiles = [p for p in paths if not any(normPath(p) in source for source in used)]
 
     def deleteTempFiles(self, layerIds):
         """ Delete the temp files found by findTempFiles, after their layers were removed
@@ -384,7 +382,7 @@ class windowControl():
                            f"({str(abs(tdelta))}) from the requested time "
                            f"({dt:%Y-%m-%d %H:%M:%S}).")
 
-                    self.pushMessage(msg, Qgis.Warning, 20)
+                    self.pushMessage(msg, Qgis.MessageLevel.Warning, 20)
 
             times = [toDatetime(t) for t in ds['time'].values]
             print(f'Time steps selected: {len(times)}')
@@ -484,7 +482,7 @@ class windowControl():
         layer = QgsMeshLayer(str(temp), layer_name, 'mdal')
 
         if not layer.isValid():
-            self.pushMessage(f"Could not open the downloaded data of '{name}' as a mesh layer.", Qgis.Critical)
+            self.pushMessage(f"Could not open the downloaded data of '{name}' as a mesh layer.", Qgis.MessageLevel.Critical)
             removeFile(temp)
             return
 
@@ -552,7 +550,7 @@ class windowControl():
         # the style (.qml) may have the temporal settings of the file it was made with (e.g. disabled,
         # other reference time): restore the settings read from the data (reference time and time extent)
         props.setDefaultsFromDataProviderTemporalCapabilities(layer.dataProvider().temporalCapabilities())
-        props.setMatchingMethod(QgsMeshDataProviderTemporalCapabilities.FindClosestDatasetBeforeStartRangeTime)
+        props.setMatchingMethod(QgsMeshDataProviderTemporalCapabilities.MatchingTemporalDatasetMethod.FindClosestDatasetBeforeStartRangeTime)
         props.setIsActive(True)
 
     def setupAnimation(self, times):
@@ -589,7 +587,7 @@ class windowControl():
         showTemporalControllerPanel()
 
         self.pushMessage(f"{len(times)} time steps loaded. Use the Temporal Controller (clock) to play the animation.",
-                         Qgis.Info)
+                         Qgis.MessageLevel.Info)
 
     def toggleUseCheckBox(self):
         """ "Use the canvas limits" checkbox: when checked, the region comes from the map canvas

@@ -41,7 +41,7 @@ All notable changes to the TDS2QGIS plugin are documented in this file.
 - The dates of the window are handled in UTC.
 - The datasets coordinates are read only once per JSON file load (faster when changing the
   selected dataset of a remote THREDDS server).
-- The Qt imports use `qgis.PyQt`, preparing the plugin for QGIS 4 (Qt6).
+- The Qt imports use `qgis.PyQt` and the Qt/QGIS enums use their full (scoped) names, preparing the plugin for QGIS 4 (Qt6).
 - `pb_tool.cfg` lists all the plugin files.
 - The `Makefile` was rewritten: it did not work (no tabs, dependencies on files that do not exist,
   wrong plugins folder). It now works on Linux, macOS and Windows (Git Bash) with the targets

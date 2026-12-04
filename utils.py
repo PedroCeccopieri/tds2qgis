@@ -180,6 +180,12 @@ def removeFile(path):
     except OSError as e:
         print(f"Could not delete the temp file '{path}': {e}")
 
+def normPath(text):
+    """ Normalize a path (or a layer source that contains a path) to compare it with other paths:
+        same case on Windows and '/' as separator. """
+
+    return os.path.normcase(str(text)).replace('\\', '/')
+
 # ------------------------------------------------------------------------------
 # Map
 # ------------------------------------------------------------------------------
@@ -239,7 +245,7 @@ def animatedNavigationMode():
     try:
         return Qgis.TemporalNavigationMode.Animated
     except AttributeError:
-        return QgsTemporalNavigationObject.Animated
+        return QgsTemporalNavigationObject.NavigationMode.Animated
 
 def timeStepSeconds(times):
     """ Return the time step (in seconds) of a list of datetimes: the median of the differences,

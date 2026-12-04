@@ -10,10 +10,12 @@ version=2.0
 author=Pedro Ceccopieri, Marcelo Andrioni, Thiago Pires de Paula
 email=pedroceccopieri@gmail.com, marceloandrioni@gmail.com, thiago.pdepaula@gmail.com
 
-about=This plugin allows the user to retrieve data from a [THREDDS](https://github.com/Unidata/tds) (Thematic Real-time Environmental Distributed Data Services) server. This type of server is the standard to host environmental forecast and hindcast data, like wind, wave and ocean currents. There were already some previous methods to load this type of data (NetCDF) in QGIS using WMS (Web Map Service), but they didn't allow the user the flexibility of easily selecting the desired time, changing the color scale range, etc.
-    With this plugin the user can select and load a subset of a dataset hosted in a THREDDS server, avoiding downloading the full dataset. Only the desired data is downloaded and stored locally as a NetCDF file. The file is then loaded in QGIS as a Mesh Layer, which is used in favor of Raster for its capability of displaying vector variables (e.g.: currents and wind). The subset supports regular grids, with one-dimensional latitude and longitude.
-    When the selected date range has more than one time step, the layer can be played like a video with the QGIS Temporal Controller.
-    The only non-standard libraries needed are the [xarray](https://docs.xarray.dev/en/stable/), netCDF4 and h5netcdf Python packages.
+about=TDS2QGIS downloads data from THREDDS (Thematic Real-time Environmental Distributed Data Services) servers, or from local NetCDF files, and loads it in QGIS as a Mesh Layer. THREDDS is the standard server for environmental forecast and hindcast data, such as wind, waves and ocean currents.
+    Only the selected subset of the dataset is downloaded: choose the date range, the region (or use the map extent), the depth and the variables. The data is saved as a local NetCDF file and loaded with the style of the dataset. Mesh Layers can display vector variables, such as currents and wind.
+    When the date range has more than one time step, the plugin sets up the QGIS Temporal Controller, so the layer can be played as an animation.
+    The datasets are listed in a JSON file, which can be edited in the plugin window.
+    Requirements: the xarray, netCDF4 and h5netcdf Python packages, installed in the Python used by QGIS (e.g. "python -m pip install xarray netCDF4 h5netcdf" in the OSGeo4W Shell on Windows).
+    Limitations: only regular grids (one-dimensional latitude and longitude) are supported, and QGIS does not respond while the data is downloaded. See the README in the repository for the details.
 
 tracker=https://github.com/PedroCeccopieri/tds2qgis/issues
 repository=https://github.com/PedroCeccopieri/tds2qgis

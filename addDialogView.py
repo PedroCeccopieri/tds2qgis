@@ -40,9 +40,9 @@ class addDialogView():
         msgBox.setStandardButtons(QMessageBox.StandardButton.Ok)
 
         if (code == 1):
-            msgBox.setText(f"name or url is empty")
+            msgBox.setText("name or url is empty")
         elif (code == 2):
-            msgBox.setText(f"already exist a dataset with that name")
+            msgBox.setText("already exist a dataset with that name")
 
         msgBox.exec()
 
